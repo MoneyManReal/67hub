@@ -1,0 +1,886 @@
+– Sigma Hub Script - OVERPOWERED EDITION
+– Features: Desync, Brainrot ESP, Player ESP/Tracers, Admin Panel Spam, Auto Steal Brainrots
+
+local Players = game:GetService(“Players”)
+local RunService = game:GetService(“RunService”)
+local Workspace = game:GetService(“Workspace”)
+local TweenService = game:GetService(“TweenService”)
+
+local player = Players.LocalPlayer
+local character = player.Character or player.CharacterAdded:Wait()
+local humanoid = character:WaitForChild(“Humanoid”)
+local rootPart = character:WaitForChild(“HumanoidRootPart”)
+local camera = Workspace.CurrentCamera
+
+– Desync Variables
+local desyncEnabled = false
+local originalCFrame = nil
+local animationTracks = {}
+
+– ESP Variables
+local brainrotESPEnabled = false
+local playerESPEnabled = false
+local brainrotESPObjects = {}
+local playerESPObjects = {}
+local tracerConnections = {}
+
+– Brainrot Stealing Variables
+local autoStealEnabled = false
+local notifySteal = false
+local teleportSpeed = 0.5
+local autoStealConnection = nil
+local collectedBrainrots = 0
+local totalValue = 0
+
+– Admin Panel Variables
+local adminPanelOpen = false
+local hasAdminCommands = false
+
+– GUI Creation
+local ScreenGui = Instance.new(“ScreenGui”)
+local MainFrame = Instance.new(“Frame”)
+local Title = Instance.new(“TextLabel”)
+local DesyncButton = Instance.new(“TextButton”)
+local BrainrotESPButton = Instance.new(“TextButton”)
+local PlayerESPButton = Instance.new(“TextButton”)
+local AdminPanelButton = Instance.new(“TextButton”)
+local AutoStealButton = Instance.new(“TextButton”)
+local TeleportAllButton = Instance.new(“TextButton”)
+local StatusLabel = Instance.new(“TextLabel”)
+local StatsLabel = Instance.new(“TextLabel”)
+local CloseButton = Instance.new(“TextButton”)
+
+– GUI Properties
+ScreenGui.Name = “SigmaHub”
+ScreenGui.Parent = player:WaitForChild(“PlayerGui”)
+ScreenGui.ResetOnSpawn = false
+
+MainFrame.Name = “MainFrame”
+MainFrame.Parent = ScreenGui
+MainFrame.BackgroundColor3 = Color3.fromRGB(25, 25, 35)
+MainFrame.BorderSizePixel = 0
+MainFrame.Position = UDim2.new(0.5, -150, 0.5, -225)
+MainFrame.Size = UDim2.new(0, 300, 0, 450)
+MainFrame.Active = true
+MainFrame.Draggable = true
+
+local UICorner = Instance.new(“UICorner”)
+UICorner.CornerRadius = UDim.new(0, 10)
+UICorner.Parent = MainFrame
+
+Title.Name = “Title”
+Title.Parent = MainFrame
+Title.BackgroundColor3 = Color3.fromRGB(35, 35, 50)
+Title.BorderSizePixel = 0
+Title.Size = UDim2.new(1, 0, 0, 40)
+Title.Font = Enum.Font.GothamBold
+Title.Text = “SIGMA HUB OP”
+Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+Title.TextSize = 20
+
+local TitleCorner = Instance.new(“UICorner”)
+TitleCorner.CornerRadius = UDim.new(0, 10)
+TitleCorner.Parent = Title
+
+CloseButton.Name = “CloseButton”
+CloseButton.Parent = MainFrame
+CloseButton.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+CloseButton.BorderSizePixel = 0
+CloseButton.Position = UDim2.new(1, -35, 0, 5)
+CloseButton.Size = UDim2.new(0, 30, 0, 30)
+CloseButton.Font = Enum.Font.GothamBold
+CloseButton.Text = “X”
+CloseButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+CloseButton.TextSize = 18
+
+local CloseCorner = Instance.new(“UICorner”)
+CloseCorner.CornerRadius = UDim.new(0, 8)
+CloseCorner.Parent = CloseButton
+
+DesyncButton.Name = “DesyncButton”
+DesyncButton.Parent = MainFrame
+DesyncButton.BackgroundColor3 = Color3.fromRGB(50, 50, 70)
+DesyncButton.BorderSizePixel = 0
+DesyncButton.Position = UDim2.new(0.5, -130, 0, 50)
+DesyncButton.Size = UDim2.new(0, 120, 0, 35)
+DesyncButton.Font = Enum.Font.GothamBold
+DesyncButton.Text = “DESYNC”
+DesyncButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+DesyncButton.TextSize = 12
+
+local ButtonCorner1 = Instance.new(“UICorner”)
+ButtonCorner1.CornerRadius = UDim.new(0, 8)
+ButtonCorner1.Parent = DesyncButton
+
+BrainrotESPButton.Name = “BrainrotESPButton”
+BrainrotESPButton.Parent = MainFrame
+BrainrotESPButton.BackgroundColor3 = Color3.fromRGB(50, 50, 70)
+BrainrotESPButton.BorderSizePixel = 0
+BrainrotESPButton.Position = UDim2.new(0.5, 10, 0, 50)
+BrainrotESPButton.Size = UDim2.new(0, 120, 0, 35)
+BrainrotESPButton.Font = Enum.Font.GothamBold
+BrainrotESPButton.Text = “BRAINROT ESP”
+BrainrotESPButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+BrainrotESPButton.TextSize = 12
+
+local ButtonCorner2 = Instance.new(“UICorner”)
+ButtonCorner2.CornerRadius = UDim.new(0, 8)
+ButtonCorner2.Parent = BrainrotESPButton
+
+PlayerESPButton.Name = “PlayerESPButton”
+PlayerESPButton.Parent = MainFrame
+PlayerESPButton.BackgroundColor3 = Color3.fromRGB(50, 50, 70)
+PlayerESPButton.BorderSizePixel = 0
+PlayerESPButton.Position = UDim2.new(0.5, -130, 0, 95)
+PlayerESPButton.Size = UDim2.new(0, 120, 0, 35)
+PlayerESPButton.Font = Enum.Font.GothamBold
+PlayerESPButton.Text = “PLAYER ESP”
+PlayerESPButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+PlayerESPButton.TextSize = 12
+
+local ButtonCorner3 = Instance.new(“UICorner”)
+ButtonCorner3.CornerRadius = UDim.new(0, 8)
+ButtonCorner3.Parent = PlayerESPButton
+
+AdminPanelButton.Name = “AdminPanelButton”
+AdminPanelButton.Parent = MainFrame
+AdminPanelButton.BackgroundColor3 = Color3.fromRGB(50, 50, 70)
+AdminPanelButton.BorderSizePixel = 0
+AdminPanelButton.Position = UDim2.new(0.5, 10, 0, 95)
+AdminPanelButton.Size = UDim2.new(0, 120, 0, 35)
+AdminPanelButton.Font = Enum.Font.GothamBold
+AdminPanelButton.Text = “AP SPAM”
+AdminPanelButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+AdminPanelButton.TextSize = 12
+
+local ButtonCorner4 = Instance.new(“UICorner”)
+ButtonCorner4.CornerRadius = UDim.new(0, 8)
+ButtonCorner4.Parent = AdminPanelButton
+
+AutoStealButton.Name = “AutoStealButton”
+AutoStealButton.Parent = MainFrame
+AutoStealButton.BackgroundColor3 = Color3.fromRGB(50, 50, 70)
+AutoStealButton.BorderSizePixel = 0
+AutoStealButton.Position = UDim2.new(0.5, -130, 0, 140)
+AutoStealButton.Size = UDim2.new(0, 260, 0, 40)
+AutoStealButton.Font = Enum.Font.GothamBold
+AutoStealButton.Text = “AUTO STEAL: OFF”
+AutoStealButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+AutoStealButton.TextSize = 14
+
+local ButtonCorner5 = Instance.new(“UICorner”)
+ButtonCorner5.CornerRadius = UDim.new(0, 8)
+ButtonCorner5.Parent = AutoStealButton
+
+TeleportAllButton.Name = “TeleportAllButton”
+TeleportAllButton.Parent = MainFrame
+TeleportAllButton.BackgroundColor3 = Color3.fromRGB(70, 50, 120)
+TeleportAllButton.BorderSizePixel = 0
+TeleportAllButton.Position = UDim2.new(0.5, -130, 0, 190)
+TeleportAllButton.Size = UDim2.new(0, 260, 0, 40)
+TeleportAllButton.Font = Enum.Font.GothamBold
+TeleportAllButton.Text = “TELEPORT ALL BRAINROTS”
+TeleportAllButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+TeleportAllButton.TextSize = 14
+
+local ButtonCorner6 = Instance.new(“UICorner”)
+ButtonCorner6.CornerRadius = UDim.new(0, 8)
+ButtonCorner6.Parent = TeleportAllButton
+
+StatsLabel.Name = “StatsLabel”
+StatsLabel.Parent = MainFrame
+StatsLabel.BackgroundColor3 = Color3.fromRGB(35, 35, 50)
+StatsLabel.BorderSizePixel = 0
+StatsLabel.Position = UDim2.new(0.5, -130, 0, 240)
+StatsLabel.Size = UDim2.new(0, 260, 0, 60)
+StatsLabel.Font = Enum.Font.GothamBold
+StatsLabel.Text = “BRAINROTS: 0\nTOTAL VALUE: 0”
+StatsLabel.TextColor3 = Color3.fromRGB(255, 215, 0)
+StatsLabel.TextSize = 16
+
+local StatsCorner = Instance.new(“UICorner”)
+StatsCorner.CornerRadius = UDim.new(0, 8)
+StatsCorner.Parent = StatsLabel
+
+StatusLabel.Name = “StatusLabel”
+StatusLabel.Parent = MainFrame
+StatusLabel.BackgroundTransparency = 1
+StatusLabel.Position = UDim2.new(0, 0, 0, 310)
+StatusLabel.Size = UDim2.new(1, 0, 0, 100)
+StatusLabel.Font = Enum.Font.Gotham
+StatusLabel.Text = “Status: Ready to Steal”
+StatusLabel.TextColor3 = Color3.fromRGB(180, 180, 180)
+StatusLabel.TextSize = 11
+StatusLabel.TextWrapped = true
+
+– Notification System
+local function createNotification(text, color)
+local NotifFrame = Instance.new(“Frame”)
+NotifFrame.Parent = ScreenGui
+NotifFrame.BackgroundColor3 = color or Color3.fromRGB(50, 50, 70)
+NotifFrame.BorderSizePixel = 0
+NotifFrame.Position = UDim2.new(1, -320, 0, 20)
+NotifFrame.Size = UDim2.new(0, 300, 0, 60)
+
+```
+local NotifCorner = Instance.new("UICorner")
+NotifCorner.CornerRadius = UDim.new(0, 10)
+NotifCorner.Parent = NotifFrame
+
+local NotifLabel = Instance.new("TextLabel")
+NotifLabel.Parent = NotifFrame
+NotifLabel.BackgroundTransparency = 1
+NotifLabel.Size = UDim2.new(1, -20, 1, 0)
+NotifLabel.Position = UDim2.new(0, 10, 0, 0)
+NotifLabel.Font = Enum.Font.GothamBold
+NotifLabel.Text = text
+NotifLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+NotifLabel.TextSize = 14
+NotifLabel.TextWrapped = true
+NotifLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+task.spawn(function()
+task.wait(3)
+NotifFrame:Destroy()
+end)
+```
+
+end
+
+– Desync Functions
+local function stopAnimations()
+animationTracks = {}
+for _, track in pairs(humanoid:GetPlayingAnimationTracks()) do
+table.insert(animationTracks, track)
+track:Stop()
+end
+end
+
+local function resumeAnimations()
+for _, track in pairs(animationTracks) do
+track:Play()
+end
+animationTracks = {}
+end
+
+local function toggleDesync()
+desyncEnabled = not desyncEnabled
+
+```
+if desyncEnabled then
+originalCFrame = rootPart.CFrame
+stopAnimations()
+DesyncButton.BackgroundColor3 = Color3.fromRGB(50, 150, 50)
+rootPart.Anchored = true
+else
+rootPart.Anchored = false
+resumeAnimations()
+DesyncButton.BackgroundColor3 = Color3.fromRGB(50, 50, 70)
+end
+updateStatus()
+```
+
+end
+
+– ESP Functions
+local function createBrainrotESP(brainrot)
+local highlight = Instance.new(“Highlight”)
+highlight.Parent = brainrot
+highlight.FillColor = Color3.fromRGB(255, 215, 0)
+highlight.OutlineColor = Color3.fromRGB(255, 255, 0)
+highlight.FillTransparency = 0.5
+highlight.OutlineTransparency = 0
+
+```
+local billboardGui = Instance.new("BillboardGui")
+billboardGui.Parent = brainrot
+billboardGui.Size = UDim2.new(0, 100, 0, 40)
+billboardGui.StudsOffset = Vector3.new(0, 3, 0)
+billboardGui.AlwaysOnTop = true
+
+local textLabel = Instance.new("TextLabel")
+textLabel.Parent = billboardGui
+textLabel.Size = UDim2.new(1, 0, 1, 0)
+textLabel.BackgroundTransparency = 1
+textLabel.Font = Enum.Font.GothamBold
+textLabel.TextColor3 = Color3.fromRGB(255, 215, 0)
+textLabel.TextStrokeTransparency = 0
+textLabel.TextSize = 14
+
+local value = brainrot:FindFirstChild("Value") or brainrot:FindFirstChildWhichIsA("IntValue") or brainrot:FindFirstChildWhichIsA("NumberValue")
+if value then
+textLabel.Text = "Brainrot [" .. tostring(value.Value) .. "]"
+else
+textLabel.Text = "Brainrot"
+end
+
+return {highlight = highlight, billboard = billboardGui}
+```
+
+end
+
+local function createPlayerESP(targetPlayer)
+local char = targetPlayer.Character
+if not char then return nil end
+
+```
+local hrp = char:FindFirstChild("HumanoidRootPart")
+if not hrp then return nil end
+
+local highlight = Instance.new("Highlight")
+highlight.Parent = char
+highlight.FillColor = Color3.fromRGB(255, 100, 100)
+highlight.OutlineColor = Color3.fromRGB(255, 50, 50)
+highlight.FillTransparency = 0.6
+highlight.OutlineTransparency = 0
+
+local billboardGui = Instance.new("BillboardGui")
+billboardGui.Parent = hrp
+billboardGui.Size = UDim2.new(0, 100, 0, 40)
+billboardGui.StudsOffset = Vector3.new(0, 3, 0)
+billboardGui.AlwaysOnTop = true
+
+local textLabel = Instance.new("TextLabel")
+textLabel.Parent = billboardGui
+textLabel.Size = UDim2.new(1, 0, 1, 0)
+textLabel.BackgroundTransparency = 1
+textLabel.Font = Enum.Font.GothamBold
+textLabel.TextColor3 = Color3.fromRGB(255, 100, 100)
+textLabel.TextStrokeTransparency = 0
+textLabel.TextSize = 14
+textLabel.Text = targetPlayer.Name
+
+local tracerGui = Instance.new("ScreenGui")
+tracerGui.Name = "TracerGui"
+tracerGui.Parent = ScreenGui
+tracerGui.IgnoreGuiInset = true
+
+local tracer = Instance.new("Frame")
+tracer.Parent = tracerGui
+tracer.BackgroundColor3 = Color3.fromRGB(255, 100, 100)
+tracer.BorderSizePixel = 0
+tracer.AnchorPoint = Vector2.new(0.5, 0.5)
+
+return {highlight = highlight, billboard = billboardGui, tracer = tracer, tracerGui = tracerGui, player = targetPlayer}
+```
+
+end
+
+local function findAllBrainrots()
+local brainrots = {}
+
+```
+for _, obj in pairs(Workspace:GetDescendants()) do
+if obj:IsA("BasePart") or obj:IsA("Model") then
+if obj.Name:lower():find("brainrot") or obj:FindFirstChild("Brainrot") then
+local value = obj:FindFirstChild("Value") or obj:FindFirstChildWhichIsA("IntValue") or obj:FindFirstChildWhichIsA("NumberValue")
+table.insert(brainrots, {object = obj, value = value and value.Value or 0})
+end
+end
+end
+
+table.sort(brainrots, function(a, b) return a.value > b.value end)
+return brainrots
+```
+
+end
+
+local function clearBrainrotESP()
+for _, espObj in pairs(brainrotESPObjects) do
+if espObj.highlight then espObj.highlight:Destroy() end
+if espObj.billboard then espObj.billboard:Destroy() end
+end
+brainrotESPObjects = {}
+end
+
+local function clearPlayerESP()
+for _, espObj in pairs(playerESPObjects) do
+if espObj.highlight then espObj.highlight:Destroy() end
+if espObj.billboard then espObj.billboard:Destroy() end
+if espObj.tracer then espObj.tracer:Destroy() end
+if espObj.tracerGui then espObj.tracerGui:Destroy() end
+end
+playerESPObjects = {}
+
+```
+for _, connection in pairs(tracerConnections) do
+connection:Disconnect()
+end
+tracerConnections = {}
+```
+
+end
+
+local function toggleBrainrotESP()
+brainrotESPEnabled = not brainrotESPEnabled
+
+```
+if brainrotESPEnabled then
+local brainrots = findAllBrainrots()
+for _, brainrotData in ipairs(brainrots) do
+local esp = createBrainrotESP(brainrotData.object)
+table.insert(brainrotESPObjects, esp)
+end
+BrainrotESPButton.BackgroundColor3 = Color3.fromRGB(150, 120, 50)
+else
+clearBrainrotESP()
+BrainrotESPButton.BackgroundColor3 = Color3.fromRGB(50, 50, 70)
+end
+updateStatus()
+```
+
+end
+
+local function togglePlayerESP()
+playerESPEnabled = not playerESPEnabled
+
+```
+if playerESPEnabled then
+for _, targetPlayer in pairs(Players:GetPlayers()) do
+if targetPlayer ~= player then
+local esp = createPlayerESP(targetPlayer)
+if esp then
+table.insert(playerESPObjects, esp)
+
+local tracerConnection = RunService.RenderStepped:Connect(function()
+if not esp.player.Character or not esp.player.Character:FindFirstChild("HumanoidRootPart") then
+return
+end
+
+local hrp = esp.player.Character.HumanoidRootPart
+local screenPos, onScreen = camera:WorldToViewportPoint(hrp.Position)
+
+if onScreen then
+local screenSize = camera.ViewportSize
+local centerX = screenSize.X / 2
+local centerY = screenSize.Y
+
+local deltaX = screenPos.X - centerX
+local deltaY = screenPos.Y - centerY
+local distance = math.sqrt(deltaX^2 + deltaY^2)
+local angle = math.atan2(deltaY, deltaX)
+
+esp.tracer.Size = UDim2.new(0, distance, 0, 2)
+esp.tracer.Position = UDim2.new(0, centerX, 0, centerY)
+esp.tracer.Rotation = math.deg(angle)
+esp.tracer.Visible = true
+else
+esp.tracer.Visible = false
+end
+end)
+table.insert(tracerConnections, tracerConnection)
+end
+end
+end
+PlayerESPButton.BackgroundColor3 = Color3.fromRGB(150, 50, 50)
+else
+clearPlayerESP()
+PlayerESPButton.BackgroundColor3 = Color3.fromRGB(50, 50, 70)
+end
+updateStatus()
+```
+
+end
+
+– Brainrot Stealing Functions
+local function teleportToBrainrot(brainrot)
+if not brainrot or not brainrot:IsDescendantOf(Workspace) then return false end
+
+```
+local targetPos
+if brainrot:IsA("Model") then
+targetPos = brainrot:GetPivot().Position
+else
+targetPos = brainrot.Position
+end
+
+local tweenInfo = TweenInfo.new(teleportSpeed, Enum.EasingStyle.Linear)
+local tween = TweenService:Create(rootPart, tweenInfo, {CFrame = CFrame.new(targetPos)})
+tween:Play()
+tween.Completed:Wait()
+
+task.wait(0.3)
+
+if brainrot.Parent and brainrot:IsDescendantOf(Workspace) then
+firetouchinterest(rootPart, brainrot, 0)
+firetouchinterest(rootPart, brainrot, 1)
+
+for _, part in pairs(character:GetDescendants()) do
+if part:IsA("BasePart") then
+firetouchinterest(part, brainrot, 0)
+firetouchinterest(part, brainrot, 1)
+end
+end
+end
+
+return true
+```
+
+end
+
+local function toggleAutoSteal()
+autoStealEnabled = not autoStealEnabled
+
+```
+if autoStealEnabled then
+AutoStealButton.Text = "AUTO STEAL: ON"
+AutoStealButton.BackgroundColor3 = Color3.fromRGB(50, 200, 50)
+createNotification("Auto Steal Activated!", Color3.fromRGB(50, 200, 50))
+
+autoStealConnection = RunService.Heartbeat:Connect(function()
+if not autoStealEnabled then return end
+
+local brainrots = findAllBrainrots()
+if #brainrots > 0 then
+local success = teleportToBrainrot(brainrots[1].object)
+if success then
+collectedBrainrots = collectedBrainrots + 1
+totalValue = totalValue + brainrots[1].value
+StatsLabel.Text = "BRAINROTS: " .. collectedBrainrots .. "\nTOTAL VALUE: " .. totalValue
+createNotification("Stole Brainrot! Value: " .. brainrots[1].value, Color3.fromRGB(255, 215, 0))
+end
+end
+end)
+else
+AutoStealButton.Text = "AUTO STEAL: OFF"
+AutoStealButton.BackgroundColor3 = Color3.fromRGB(50, 50, 70)
+if autoStealConnection then
+autoStealConnection:Disconnect()
+autoStealConnection = nil
+end
+createNotification("Auto Steal Deactivated", Color3.fromRGB(200, 50, 50))
+end
+updateStatus()
+```
+
+end
+
+local function teleportAllBrainrots()
+local brainrots = findAllBrainrots()
+if #brainrots == 0 then
+createNotification(“No brainrots found!”, Color3.fromRGB(200, 50, 50))
+return
+end
+
+```
+createNotification("Teleporting " .. #brainrots .. " brainrots...", Color3.fromRGB(70, 50, 120))
+
+for i, brainrotData in ipairs(brainrots) do
+local brainrot = brainrotData.object
+if brainrot and brainrot:IsDescendantOf(Workspace) then
+if brainrot:IsA("Model") then
+brainrot:MoveTo(rootPart.Position + Vector3.new(0, 5 + i, 0))
+elseif brainrot:IsA("BasePart") then
+brainrot.CFrame = rootPart.CFrame + Vector3.new(0, 5 + i, 0)
+end
+
+task.wait(0.05)
+
+firetouchinterest(rootPart, brainrot, 0)
+firetouchinterest(rootPart, brainrot, 1)
+
+collectedBrainrots = collectedBrainrots + 1
+totalValue = totalValue + brainrotData.value
+end
+end
+
+StatsLabel.Text = "BRAINROTS: " .. collectedBrainrots .. "\nTOTAL VALUE: " .. totalValue
+createNotification("Collected all brainrots!", Color3.fromRGB(50, 200, 50))
+```
+
+end
+
+– Admin Panel Functions
+local function checkAdminCommands()
+local adminPanel = player.PlayerGui:FindFirstChild(“Basic Admin Panel”)
+
+```
+if not adminPanel then
+for _, gui in pairs(player.PlayerGui:GetChildren()) do
+if gui:IsA("ScreenGui") and (gui.Name:lower():find("admin") or gui:FindFirstChild("Commands")) then
+adminPanel = gui
+break
+end
+end
+end
+
+return adminPanel ~= nil
+```
+
+end
+
+local function executeAdminCommands(targetPlayerName)
+local adminCommands = {
+“:kill “ .. targetPlayerName,
+“:respawn “ .. targetPlayerName,
+“:freeze “ .. targetPlayerName,
+“:thaw “ .. targetPlayerName,
+“:blind “ .. targetPlayerName,
+“:unblind “ .. targetPlayerName,
+“:trip “ .. targetPlayerName,
+“:sit “ .. targetPlayerName,
+“:jump “ .. targetPlayerName,
+“:stun “ .. targetPlayerName,
+“:unstun “ .. targetPlayerName,
+“:jail “ .. targetPlayerName,
+“:unjail “ .. targetPlayerName,
+“:punish “ .. targetPlayerName,
+“:unpunish “ .. targetPlayerName,
+“:ragdoll “ .. targetPlayerName,
+“:unragdoll “ .. targetPlayerName,
+“:fling “ .. targetPlayerName,
+“:rocket “ .. targetPlayerName,
+“:explode “ .. targetPlayerName,
+}
+
+```
+for i, command in ipairs(adminCommands) do
+task.wait(0.1)
+game:GetService("ReplicatedStorage").DefaultChatSystemChatEvents.SayMessageRequest:FireServer(command, "All")
+end
+```
+
+end
+
+local function createAdminPanelUI()
+local AdminPanelFrame = Instance.new(“Frame”)
+AdminPanelFrame.Name = “AdminPanelFrame”
+AdminPanelFrame.Parent = ScreenGui
+AdminPanelFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
+AdminPanelFrame.BorderSizePixel = 0
+AdminPanelFrame.Position = UDim2.new(0.5, -200, 0.5, -200)
+AdminPanelFrame.Size = UDim2.new(0, 400, 0, 400)
+AdminPanelFrame.Active = true
+AdminPanelFrame.Draggable = true
+
+```
+local APCorner = Instance.new("UICorner")
+APCorner.CornerRadius = UDim.new(0, 10)
+APCorner.Parent = AdminPanelFrame
+
+local APTitle = Instance.new("TextLabel")
+APTitle.Parent = AdminPanelFrame
+APTitle.BackgroundColor3 = Color3.fromRGB(40, 40, 60)
+APTitle.BorderSizePixel = 0
+APTitle.Size = UDim2.new(1, 0, 0, 35)
+APTitle.Font = Enum.Font.GothamBold
+APTitle.Text = "ADMIN PANEL SPAM"
+APTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
+APTitle.TextSize = 16
+
+local APTitleCorner = Instance.new("UICorner")
+APTitleCorner.CornerRadius = UDim.new(0, 10)
+APTitleCorner.Parent = APTitle
+
+local APClose = Instance.new("TextButton")
+APClose.Parent = AdminPanelFrame
+APClose.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+APClose.BorderSizePixel = 0
+APClose.Position = UDim2.new(1, -30, 0, 2.5)
+APClose.Size = UDim2.new(0, 28, 0, 28)
+APClose.Font = Enum.Font.GothamBold
+APClose.Text = "X"
+APClose.TextColor3 = Color3.fromRGB(255, 255, 255)
+APClose.TextSize = 14
+
+local APCloseCorner = Instance.new("UICorner")
+APCloseCorner.CornerRadius = UDim.new(0, 8)
+APCloseCorner.Parent = APClose
+
+local ScrollFrame = Instance.new("ScrollingFrame")
+ScrollFrame.Parent = AdminPanelFrame
+ScrollFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 30)
+ScrollFrame.BorderSizePixel = 0
+ScrollFrame.Position = UDim2.new(0, 10, 0, 45)
+ScrollFrame.Size = UDim2.new(1, -20, 1, -55)
+ScrollFrame.CanvasSize = UDim2.new(0, 0, 0, 0)
+ScrollFrame.ScrollBarThickness = 6
+
+local ScrollCorner = Instance.new("UICorner")
+ScrollCorner.CornerRadius = UDim.new(0, 8)
+ScrollCorner.Parent = ScrollFrame
+
+local ListLayout = Instance.new("UIListLayout")
+ListLayout.Parent = ScrollFrame
+ListLayout.SortOrder = Enum.SortOrder.LayoutOrder
+ListLayout.Padding = UDim.new(0, 5)
+
+APClose.MouseButton1Click:Connect(function()
+AdminPanelFrame:Destroy()
+adminPanelOpen = false
+end)
+
+return AdminPanelFrame, ScrollFrame
+```
+
+end
+
+local function openAdminPanel()
+if adminPanelOpen then return end
+
+```
+hasAdminCommands = checkAdminCommands()
+
+if not hasAdminCommands then
+local NoAdminFrame = Instance.new("Frame")
+NoAdminFrame.Parent = ScreenGui
+NoAdminFrame.BackgroundColor3 = Color3.fromRGB(40, 40, 50)
+NoAdminFrame.BorderSizePixel = 0
+NoAdminFrame.Position = UDim2.new(0.5, -150, 0.5, -50)
+NoAdminFrame.Size = UDim2.new(0, 300, 0, 100)
+
+local NoAdminCorner = Instance.new("UICorner")
+NoAdminCorner.CornerRadius = UDim.new(0, 10)
+NoAdminCorner.Parent = NoAdminFrame
+
+local NoAdminLabel = Instance.new("TextLabel")
+NoAdminLabel.Parent = NoAdminFrame
+NoAdminLabel.BackgroundTransparency = 1
+NoAdminLabel.Size = UDim2.new(1, 0, 1, 0)
+NoAdminLabel.Font = Enum.Font.GothamBold
+NoAdminLabel.Text = "NO ADMIN COMMANDS DETECTED"
+NoAdminLabel.TextColor3 = Color3.fromRGB(255, 100, 100)
+NoAdminLabel.TextSize = 16
+NoAdminLabel.TextWrapped = true
+
+task.wait(3)
+NoAdminFrame:Destroy()
+return
+end
+
+adminPanelOpen = true
+local adminFrame, scrollFrame = createAdminPanelUI()
+
+local yOffset = 0
+for _, targetPlayer in pairs(Players:GetPlayers()) do
+if targetPlayer ~= player then
+local PlayerFrame = Instance.new("Frame")
+PlayerFrame.Parent = scrollFrame
+PlayerFrame.BackgroundColor3 = Color3.fromRGB(40, 40, 55)
+PlayerFrame.BorderSizePixel = 0
+PlayerFrame.Size = UDim2.new(1, -10, 0, 40)
+
+local PlayerFrameCorner = Instance.new("UICorner")
+PlayerFrameCorner.CornerRadius = UDim.new(0, 8)
+PlayerFrameCorner.Parent = PlayerFrame
+
+local PlayerNameLabel = Instance.new("TextLabel")
+PlayerNameLabel.Parent = PlayerFrame
+PlayerNameLabel.BackgroundTransparency = 1
+PlayerNameLabel.Position = UDim2.new(0, 10, 0, 0)
+PlayerNameLabel.Size = UDim2.new(0.6, 0, 1, 0)
+PlayerNameLabel.Font = Enum.Font.Gotham
+PlayerNameLabel.Text = targetPlayer.Name
+PlayerNameLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+PlayerNameLabel.TextSize = 14
+PlayerNameLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+local SpamButton = Instance.new("TextButton")
+SpamButton.Parent = PlayerFrame
+SpamButton.BackgroundColor3 = Color3.fromRGB(150, 50, 150)
+SpamButton.BorderSizePixel = 0
+SpamButton.Position = UDim2.new(0.65, 0, 0.5, -15)
+SpamButton.Size = UDim2.new(0.3, 0, 0, 30)
+SpamButton.Font = Enum.Font.GothamBold
+SpamButton.Text = "SPAM"
+SpamButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+SpamButton.TextSize = 12
+
+local SpamCorner = Instance.new("UICorner")
+SpamCorner.CornerRadius = UDim.new(0, 6)
+SpamCorner.Parent = SpamButton
+
+SpamButton.MouseButton1Click:Connect(function()
+SpamButton.Text = "SPAMMING..."
+SpamButton.BackgroundColor3 = Color3.fromRGB(100, 30, 100)
+executeAdminCommands(targetPlayer.Name)
+task.wait(2)
+SpamButton.Text = "SPAM"
+SpamButton.BackgroundColor3 = Color3.fromRGB(150, 50, 150)
+end)
+
+yOffset = yOffset + 45
+end
+end
+
+scrollFrame.CanvasSize = UDim2.new(0, 0, 0, yOffset)
+```
+
+end
+
+function updateStatus()
+local activeFeatures = {}
+if desyncEnabled then table.insert(activeFeatures, “Desync”) end
+if brainrotESPEnabled then table.insert(activeFeatures, “ESP”) end
+if playerESPEnabled then table.insert(activeFeatures, “Players”) end
+if autoStealEnabled then table.insert(activeFeatures, “Auto-Steal”) end
+
+```
+if #activeFeatures > 0 then
+StatusLabel.Text = "Active: " .. table.concat(activeFeatures, ", ")
+StatusLabel.TextColor3 = Color3.fromRGB(100, 255, 100)
+else
+StatusLabel.Text = "Status: Ready to Steal"
+StatusLabel.TextColor3 = Color3.fromRGB(180, 180, 180)
+end
+```
+
+end
+
+– Event Connections
+DesyncButton.MouseButton1Click:Connect(toggleDesync)
+BrainrotESPButton.MouseButton1Click:Connect(toggleBrainrotESP)
+PlayerESPButton.MouseButton1Click:Connect(togglePlayerESP)
+AdminPanelButton.MouseButton1Click:Connect(openAdminPanel)
+AutoStealButton.MouseButton1Click:Connect(toggleAutoSteal)
+TeleportAllButton.MouseButton1Click:Connect(teleportAllBrainrots)
+
+CloseButton.MouseButton1Click:Connect(function()
+if desyncEnabled then toggleDesync() end
+if autoStealEnabled then toggleAutoSteal() end
+clearBrainrotESP()
+clearPlayerESP()
+ScreenGui:Destroy()
+end)
+
+Players.PlayerAdded:Connect(function(newPlayer)
+if playerESPEnabled and newPlayer ~= player then
+newPlayer.CharacterAdded:Connect(function()
+wait(1)
+local esp = createPlayerESP(newPlayer)
+if esp then
+table.insert(playerESPObjects, esp)
+end
+end)
+end
+end)
+
+player.CharacterAdded:Connect(function(newCharacter)
+character = newCharacter
+humanoid = character:WaitForChild(“Humanoid”)
+rootPart = character:WaitForChild(“HumanoidRootPart”)
+camera = Workspace.CurrentCamera
+
+```
+if desyncEnabled then
+desyncEnabled = false
+DesyncButton.BackgroundColor3 = Color3.fromRGB(50, 50, 70)
+updateStatus()
+end
+
+if autoStealEnabled then
+autoStealEnabled = false
+AutoStealButton.Text = "AUTO STEAL: OFF"
+AutoStealButton.BackgroundColor3 = Color3.fromRGB(50, 50, 70)
+if autoStealConnection then
+autoStealConnection:Disconnect()
+autoStealConnection = nil
+end
+updateStatus()
+end
+```
+
+end)
+
+print(“Sigma Hub OP Edition loaded! Ready to dominate!”)
+print(“Features: Auto Steal, Teleport All, ESP, Desync, Admin Spam”)
